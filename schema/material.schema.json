@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://zirkel-kartei.local/schema/material.schema.json",
+  "title": "Materialkatalog",
+  "description": "Alle Geräte der Halle mit Lagerort. Wird von den Übungskarten per id referenziert, damit ein Umzug im Geräteraum nur an einer Stelle geändert werden muss.",
+  "type": "object",
+  "required": ["formatVersion", "material"],
+  "additionalProperties": false,
+  "properties": {
+    "formatVersion": { "const": 1 },
+    "orte": {
+      "type": "array",
+      "description": "Lagerorte, z. B. Geräteraum, Schrank, Regal.",
+      "items": {
+        "type": "object",
+        "required": ["id", "name"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+          "name": { "type": "string" },
+          "beschreibung": { "type": "string" }
+        }
+      }
+    },
+    "material": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+          "name": { "type": "string" },
+          "ort": { "type": "string", "description": "id aus 'orte'" },
+          "bestand": { "type": "integer", "minimum": 0, "description": "Wie viele davon vorhanden sind (für die Zirkelplanung)." },
+          "masse": {
+            "type": "object",
+            "description": "Grundfläche in Metern, für die Aufbau-Zeichnung.",
+            "additionalProperties": false,
+            "properties": {
+              "breite": { "type": "number" },
+              "tiefe": { "type": "number" }
+            }
+          },
+          "symbol": { "type": "string", "description": "Name des Zeichen-Symbols in der App, z. B. 'matte', 'kasten', 'huetchen'." }
+        }
+      }
+    }
+  }
+}
