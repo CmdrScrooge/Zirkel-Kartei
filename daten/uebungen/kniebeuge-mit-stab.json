@@ -1,0 +1,78 @@
+{
+  "id": "kniebeuge-mit-stab",
+  "formatVersion": 1,
+  "titel": "Kniebeuge mit Gymnastikstab",
+  "kurzbeschreibung": "Tiefe Kniebeuge mit Stab über Kopf als Haltungskontrolle.",
+  "sportart": "fitness",
+  "kategorien": ["kraft", "beweglichkeit"],
+  "koerperbereiche": ["beine", "huefte-gesaess", "rumpf"],
+  "niveaus": ["anfaenger", "fortgeschrittene"],
+  "tags": ["eigengewicht", "grunduebung"],
+  "material": [
+    { "material": "gymnastikstab", "anzahl": 2, "hinweis": "einer pro Person, zwei Personen pro Station" },
+    { "material": "huetchen", "anzahl": 2 }
+  ],
+  "aufbau": {
+    "flaeche": { "breite": 3, "tiefe": 2 },
+    "schritte": [
+      {
+        "text": "Zwei Hütchen im Abstand von 2 m nebeneinander aufstellen. Sie markieren die zwei Übungsplätze.",
+        "objekte": [
+          { "typ": "material", "material": "huetchen", "x": 0.5, "y": 1.0 },
+          { "typ": "material", "material": "huetchen", "x": 2.5, "y": 1.0 }
+        ]
+      },
+      {
+        "text": "Je einen Gymnastikstab hinter jedes Hütchen auf den Boden legen.",
+        "objekte": [
+          { "typ": "material", "material": "gymnastikstab", "x": 0.5, "y": 1.4, "drehung": 0 },
+          { "typ": "material", "material": "gymnastikstab", "x": 2.5, "y": 1.4, "drehung": 0 }
+        ]
+      },
+      {
+        "text": "Übende stellen sich hinter die Hütchen, Blick zum Hütchen.",
+        "objekte": [
+          { "typ": "person", "x": 0.5, "y": 1.8, "text": "A" },
+          { "typ": "person", "x": 2.5, "y": 1.8, "text": "B" }
+        ]
+      }
+    ],
+    "abbau": "Stäbe zurück in den Kleingeräteschrank, Hütchen stapeln."
+  },
+  "durchfuehrung": {
+    "ausgangsposition": "Hüftbreiter Stand, Fußspitzen leicht nach außen, Stab mit gestreckten Armen über dem Kopf.",
+    "ablauf": [
+      "Gesäß nach hinten unten absenken, als ob du dich auf einen Stuhl setzt.",
+      "So tief gehen, wie der Rücken gerade bleibt (Ziel: Oberschenkel waagerecht).",
+      "Kurz halten, dann kraftvoll über die ganze Fußsohle nach oben drücken."
+    ],
+    "atmung": "Beim Absenken einatmen, beim Hochdrücken ausatmen.",
+    "hinweise": [
+      "Knie zeigen in Richtung Fußspitzen.",
+      "Fersen bleiben am Boden.",
+      "Der Stab bleibt über dem Kopf und kippt nicht nach vorne."
+    ],
+    "typischeFehler": [
+      "Knie fallen nach innen.",
+      "Fersen heben ab.",
+      "Oberkörper kippt weit nach vorn, Stab wandert vor den Kopf."
+    ],
+    "sicherheit": ["Bei Knieschmerzen nur bis zur halben Tiefe gehen."],
+    "belastung": { "modus": "zeit", "empfehlung": "Ruhiges Tempo, 2 Sekunden runter, 1 Sekunde hoch.", "seitenwechsel": false },
+    "varianten": [
+      { "niveau": "anfaenger", "titel": "Ohne Stab", "beschreibung": "Arme nach vorne gestreckt, das erleichtert das Gleichgewicht." },
+      { "niveau": "geuebte", "titel": "Mit Medizinball", "beschreibung": "Medizinball vor der Brust halten statt Stab über Kopf.", "zusatzMaterial": ["medizinball-2kg"] }
+    ],
+    "animation": { "datei": null, "clip": null },
+    "kameraAuswertung": {
+      "moeglich": true,
+      "kriterien": ["Wiederholungen zählen", "Tiefe: Hüfte auf Kniehöhe", "Knie nicht nach innen"]
+    }
+  },
+  "hintergrund": {
+    "text": "Die Kniebeuge ist eine der wichtigsten Grundübungen. Sie kräftigt die gesamte Beinmuskulatur und trainiert gleichzeitig die Beweglichkeit in Hüfte und Sprunggelenk. Der Stab über dem Kopf macht sichtbar, ob der Oberkörper aufrecht bleibt.",
+    "muskeln": ["Quadrizeps", "Großer Gesäßmuskel", "Rückenstrecker"],
+    "quellen": []
+  },
+  "meta": { "autor": "Beispiel (Claude)", "erstellt": "2026-12-15", "status": "entwurf" }
+}

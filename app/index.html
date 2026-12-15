@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Zirkel-Kartei</title>
+<meta name="claude:search" content="Digitale Übungskarten für Zirkeltraining im Sportunterricht. Vorderseite zeigt den Stationsaufbau als animierte Draufsicht mit Material und Lagerort, Rückseite die Durchführung mit Hinweisen, Niveaus und Hintergrundwissen. Dazu ein Intervall-Timer für Belastung und Stationswechsel mit Großanzeige.">
+<meta name="theme-color" content="#1f3a5f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Zirkel">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="kopf">
+  <button class="knopf rund" id="karte-zurueck" aria-label="Vorherige Karte">‹</button>
+  <select id="kartenwahl" aria-label="Übung auswählen"></select>
+  <button class="knopf rund" id="karte-vor" aria-label="Nächste Karte">›</button>
+</header>
+
+<main class="buehne">
+  <div class="karte" id="karte">
+    <div class="karte-innen">
+      <section class="seite vorn" id="vorderseite" aria-label="Vorderseite: Aufbau"></section>
+      <section class="seite hinten" id="rueckseite" aria-label="Rückseite: Durchführung"></section>
+    </div>
+  </div>
+</main>
+
+<footer class="timer" id="timer" data-phase="bereit">
+  <div class="timer-info">
+    <span class="timer-phase" id="timer-phase">Bereit</span>
+    <span class="timer-runde" id="timer-runde"></span>
+  </div>
+  <button class="timer-zeit" id="timer-zeit" aria-label="Großanzeige öffnen">0:40</button>
+  <div class="timer-knoepfe">
+    <button class="knopf" id="timer-start">Start</button>
+    <button class="knopf leise" id="timer-reset">Zurücksetzen</button>
+    <button class="knopf leise rund" id="timer-einstellen" aria-label="Timer einstellen">⚙</button>
+  </div>
+  <div class="timer-balken"><div id="timer-fortschritt"></div></div>
+</footer>
+
+<div class="gross" id="gross" hidden data-phase="bereit">
+  <div class="gross-phase" id="gross-phase"></div>
+  <div class="gross-zeit" id="gross-zeit"></div>
+  <div class="gross-runde" id="gross-runde"></div>
+  <div class="gross-hinweis" id="gross-hinweis"></div>
+  <div class="gross-titel" id="gross-titel"></div>
+  <p class="gross-tipp">Tippen zum Schließen</p>
+</div>
+
+<dialog id="einstellungen">
+  <form method="dialog" class="formular">
+    <h2>Timer einstellen</h2>
+    <div class="vorlagen" id="vorlagen"></div>
+    <label>Belastung (Sekunden) <input type="number" id="e-belastung" min="5" max="600" step="5" inputmode="numeric"></label>
+    <label>Wechsel / Pause (Sekunden) <input type="number" id="e-wechsel" min="0" max="300" step="5" inputmode="numeric"></label>
+    <label>Runden (0 = ohne Ende) <input type="number" id="e-runden" min="0" max="50" inputmode="numeric"></label>
+    <label>Vorlauf (Sekunden) <input type="number" id="e-vorlauf" min="0" max="30" inputmode="numeric"></label>
+    <label class="schalter"><input type="checkbox" id="e-ton"> Signaltöne</label>
+    <p class="klein">Später kann der Timer zentral vom Lehrer-iPad gesteuert werden. Dann gelten dessen Einstellungen.</p>
+    <div class="zeile">
+      <button class="knopf leise" value="abbrechen">Abbrechen</button>
+      <button class="knopf" value="ok" id="e-ok">Übernehmen</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="infodialog">
+  <form method="dialog" class="formular">
+    <div id="info-inhalt"></div>
+    <div class="zeile"><button class="knopf" value="ok">Schließen</button></div>
+  </form>
+</dialog>
+
+<script src="daten.js"></script>
+<script src="timer.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

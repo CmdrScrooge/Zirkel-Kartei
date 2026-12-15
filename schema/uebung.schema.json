@@ -1,0 +1,203 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://zirkel-kartei.local/schema/uebung.schema.json",
+  "title": "Übungskarte",
+  "description": "Eine Karte der Zirkel-Kartei. Vorderseite: Aufbau. Rückseite: Durchführung. Sportart-unabhängig.",
+  "type": "object",
+  "required": ["id", "formatVersion", "titel", "sportart", "kategorien", "niveaus", "material", "aufbau", "durchfuehrung"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "description": "Eindeutiger Kurzname, z. B. 'kniebeuge-langhantelstab'."
+    },
+    "formatVersion": { "const": 1 },
+    "titel": { "type": "string", "minLength": 2 },
+    "kurzbeschreibung": { "type": "string", "description": "Ein Satz für Listen und Suche." },
+    "sportart": {
+      "type": "string",
+      "description": "z. B. 'fitness', 'basketball', 'turnen'. Offen erweiterbar.",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "kategorien": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/kategorie" },
+      "description": "Motorische Hauptbeanspruchung."
+    },
+    "koerperbereiche": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "enum": ["beine", "huefte-gesaess", "rumpf", "ruecken", "brust", "schultern", "arme", "ganzkoerper"] }
+    },
+    "niveaus": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/niveau" },
+      "description": "Für welche Zielgruppen die Grundform geeignet ist."
+    },
+    "tags": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
+
+    "material": {
+      "type": "array",
+      "description": "Benötigtes Material pro Station. Verweist auf den Materialkatalog (material.json), dort steht auch der Ort.",
+      "items": {
+        "type": "object",
+        "required": ["material", "anzahl"],
+        "additionalProperties": false,
+        "properties": {
+          "material": { "type": "string", "description": "id aus material.json" },
+          "anzahl": { "type": "integer", "minimum": 1 },
+          "hinweis": { "type": "string" }
+        }
+      }
+    },
+
+    "aufbau": {
+      "type": "object",
+      "description": "Vorderseite. Die Schritte werden nacheinander animiert.",
+      "required": ["flaeche", "schritte"],
+      "additionalProperties": false,
+      "properties": {
+        "flaeche": {
+          "type": "object",
+          "description": "Platzbedarf der Station in Metern.",
+          "required": ["breite", "tiefe"],
+          "additionalProperties": false,
+          "properties": {
+            "breite": { "type": "number", "exclusiveMinimum": 0 },
+            "tiefe": { "type": "number", "exclusiveMinimum": 0 }
+          }
+        },
+        "schritte": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["text"],
+            "additionalProperties": false,
+            "properties": {
+              "text": { "type": "string" },
+              "objekte": {
+                "type": "array",
+                "description": "Was in diesem Schritt neu auf die Fläche kommt (Koordinaten in Metern, Ursprung oben links).",
+                "items": { "$ref": "#/$defs/objekt" }
+              }
+            }
+          }
+        },
+        "abbau": { "type": "string", "description": "Optionaler Hinweis zum Abbau." }
+      }
+    },
+
+    "durchfuehrung": {
+      "type": "object",
+      "description": "Rückseite.",
+      "required": ["ablauf"],
+      "additionalProperties": false,
+      "properties": {
+        "ausgangsposition": { "type": "string" },
+        "ablauf": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+        "atmung": { "type": "string" },
+        "hinweise": { "type": "array", "items": { "type": "string" }, "description": "Wichtige Bewegungsmerkmale." },
+        "typischeFehler": { "type": "array", "items": { "type": "string" } },
+        "sicherheit": { "type": "array", "items": { "type": "string" } },
+        "belastung": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "modus": { "enum": ["zeit", "wiederholungen"] },
+            "empfehlung": { "type": "string", "description": "z. B. 'so viele saubere Wiederholungen wie möglich'" },
+            "seitenwechsel": { "type": "boolean", "description": "true, wenn die Übung einseitig ist und zur Hälfte gewechselt wird." }
+          }
+        },
+        "varianten": {
+          "type": "array",
+          "description": "Leichtere/schwerere Formen für andere Niveaus.",
+          "items": {
+            "type": "object",
+            "required": ["niveau", "titel", "beschreibung"],
+            "additionalProperties": false,
+            "properties": {
+              "niveau": { "$ref": "#/$defs/niveau" },
+              "titel": { "type": "string" },
+              "beschreibung": { "type": "string" },
+              "zusatzMaterial": { "type": "array", "items": { "type": "string" } }
+            }
+          }
+        },
+        "animation": {
+          "type": "object",
+          "description": "Platzhalter für die spätere 3D-Animation.",
+          "additionalProperties": false,
+          "properties": {
+            "datei": { "type": ["string", "null"], "description": "z. B. 'animationen/kniebeuge.glb'" },
+            "clip": { "type": ["string", "null"] }
+          }
+        },
+        "kameraAuswertung": {
+          "type": "object",
+          "description": "Platzhalter für die spätere lokale Bewegungsanalyse.",
+          "additionalProperties": false,
+          "properties": {
+            "moeglich": { "type": "boolean" },
+            "kriterien": { "type": "array", "items": { "type": "string" } }
+          }
+        }
+      }
+    },
+
+    "hintergrund": {
+      "type": "object",
+      "description": "Inhalt hinter dem Infobutton.",
+      "additionalProperties": false,
+      "properties": {
+        "text": { "type": "string" },
+        "muskeln": { "type": "array", "items": { "type": "string" } },
+        "quellen": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+
+    "meta": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "autor": { "type": "string" },
+        "erstellt": { "type": "string", "format": "date" },
+        "geaendert": { "type": "string", "format": "date" },
+        "status": { "enum": ["entwurf", "geprueft", "freigegeben"] }
+      }
+    }
+  },
+
+  "$defs": {
+    "niveau": { "enum": ["anfaenger", "fortgeschrittene", "geuebte", "profis", "elite"] },
+    "kategorie": { "enum": ["kraft", "koordination", "ausdauer", "schnelligkeit", "beweglichkeit", "gleichgewicht", "spielfaehigkeit"] },
+    "objekt": {
+      "type": "object",
+      "required": ["typ", "x", "y"],
+      "additionalProperties": false,
+      "properties": {
+        "typ": { "enum": ["material", "person", "markierung", "pfeil", "text"] },
+        "material": { "type": "string", "description": "id aus material.json, nur bei typ 'material'" },
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "drehung": { "type": "number", "description": "Grad, im Uhrzeigersinn" },
+        "nach": {
+          "type": "object",
+          "description": "Endpunkt, nur bei typ 'pfeil'",
+          "required": ["x", "y"],
+          "properties": { "x": { "type": "number" }, "y": { "type": "number" } }
+        },
+        "text": { "type": "string" }
+      },
+      "allOf": [
+        { "if": { "properties": { "typ": { "const": "material" } } }, "then": { "required": ["material"] } },
+        { "if": { "properties": { "typ": { "const": "pfeil" } } }, "then": { "required": ["nach"] } }
+      ]
+    }
+  }
+}

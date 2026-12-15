@@ -1,0 +1,14 @@
+{
+  "formatVersion": 1,
+  "orte": [
+    { "id": "geraeteraum-1", "name": "Geräteraum 1", "beschreibung": "Platzhalter, bitte an eure Halle anpassen" },
+    { "id": "kleingeraeteschrank", "name": "Kleingeräteschrank", "beschreibung": "Platzhalter" }
+  ],
+  "material": [
+    { "id": "turnmatte", "name": "Turnmatte", "ort": "geraeteraum-1", "bestand": 12, "masse": { "breite": 2.0, "tiefe": 1.0 }, "symbol": "matte" },
+    { "id": "langbank", "name": "Langbank", "ort": "geraeteraum-1", "bestand": 6, "masse": { "breite": 3.5, "tiefe": 0.3 }, "symbol": "bank" },
+    { "id": "huetchen", "name": "Hütchen", "ort": "kleingeraeteschrank", "bestand": 30, "masse": { "breite": 0.2, "tiefe": 0.2 }, "symbol": "huetchen" },
+    { "id": "gymnastikstab", "name": "Gymnastikstab", "ort": "kleingeraeteschrank", "bestand": 20, "masse": { "breite": 1.0, "tiefe": 0.05 }, "symbol": "stab" },
+    { "id": "medizinball-2kg", "name": "Medizinball 2 kg", "ort": "kleingeraeteschrank", "bestand": 8, "masse": { "breite": 0.25, "tiefe": 0.25 }, "symbol": "ball" }
+  ]
+}

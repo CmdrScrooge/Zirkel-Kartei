@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Zirkel-Kartei</title>
+<meta name="claude:search" content="Digitale Übungskarten für Zirkeltraining im Sportunterricht. Vorderseite zeigt den Stationsaufbau als animierte Draufsicht mit Material und Lagerort, Rückseite die Durchführung mit Hinweisen, Niveaus und Hintergrundwissen. Dazu ein Intervall-Timer für Belastung und Stationswechsel mit Großanzeige.">
+<meta name="theme-color" content="#1f3a5f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Zirkel">
+<style>
+:root {
+  --blau: #1f3a5f; --blau-hell: #e8eef6; --akzent: #e0702b; --text: #1d232b; --grau: #6b7682;
+  --linie: #d9dee5; --papier: #fffdf8; --gruen: #2e8b57; --gelb: #e0a526; --rot: #c2412d;
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  color: var(--text);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { display: flex; flex-direction: column; background: #e9edf2; -webkit-tap-highlight-color: transparent; overflow: hidden; }
+button, select, input { font: inherit; }
+
+.knopf { border: 0; border-radius: 12px; padding: .6em 1.1em; background: var(--blau); color: #fff; font-weight: 600; cursor: pointer; min-height: 44px; }
+.knopf.leise { background: #fff; color: var(--blau); box-shadow: inset 0 0 0 2px var(--blau); }
+.knopf.rund { min-width: 44px; padding: .4em .7em; font-size: 1.3em; line-height: 1; }
+.knopf:active { transform: scale(.97); }
+.knopf:disabled { opacity: .35; }
+
+.kopf { display: flex; gap: .6rem; align-items: center; padding: .6rem 1rem; padding-top: max(.6rem, env(safe-area-inset-top)); background: var(--blau); }
+.kopf select { flex: 1; min-height: 44px; border-radius: 12px; border: 0; padding: 0 .8em; font-size: 1.05rem; font-weight: 600; background: #fff; color: var(--blau); }
+.kopf .knopf { background: rgba(255,255,255,.15); }
+
+/* Karte mit 3D-Umdrehen */
+.buehne { flex: 1; min-height: 0; padding: 1rem; display: flex; }
+.karte { flex: 1; perspective: 1800px; -webkit-perspective: 1800px; min-height: 0; }
+.karte-innen { position: relative; width: 100%; height: 100%; transition: transform .7s cubic-bezier(.3,.7,.3,1); transform-style: preserve-3d; -webkit-transform-style: preserve-3d; }
+.karte.gedreht .karte-innen { transform: rotateY(180deg); }
+.seite { position: absolute; inset: 0; background: var(--papier); border-radius: 20px; box-shadow: 0 6px 24px rgba(20,40,70,.18);
+  backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; }
+.seite.hinten { transform: rotateY(180deg); }
+.karte:not(.gedreht) .hinten, .karte.gedreht .vorn { pointer-events: none; }
+
+.seite-kopf { display: flex; align-items: flex-start; gap: 1rem; padding: 1.1rem 1.4rem .6rem; border-bottom: 3px solid var(--blau-hell); }
+.seite-kopf .titelblock { flex: 1; }
+.seitenart { font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; color: var(--akzent); font-weight: 700; }
+h1 { margin: .1rem 0 .2rem; font-size: 1.6rem; line-height: 1.15; }
+.kurz { margin: 0; color: var(--grau); }
+.seite-inhalt { flex: 1; padding: 1rem 1.4rem; display: grid; gap: 1.2rem; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-content: start; }
+.seite-fuss { display: flex; justify-content: flex-end; padding: .6rem 1.4rem 1rem; position: sticky; bottom: 0; background: linear-gradient(transparent, var(--papier) 35%); }
+@media (orientation: portrait), (max-width: 820px) { .seite-inhalt { grid-template-columns: 1fr; } }
+
+h2 { font-size: 1.05rem; margin: 0 0 .4rem; color: var(--blau); }
+.block + .block { margin-top: 1rem; }
+ul, ol { margin: 0; padding-left: 1.3em; }
+li { margin: .25em 0; line-height: 1.35; }
+
+/* Aufbauplan */
+.plan { background: #f3f6f9; border-radius: 14px; padding: .6rem; }
+.plan svg { width: 100%; height: auto; max-height: 46vh; display: block; }
+.plansteuerung { display: flex; gap: .5rem; align-items: center; justify-content: center; margin-top: .5rem; }
+.plansteuerung .schrittzahl { min-width: 7.5em; text-align: center; font-weight: 600; color: var(--blau); }
+.schritte li { padding: .35em .5em; border-radius: 8px; cursor: pointer; transition: background .3s; }
+.schritte li.aktiv { background: #fff1e6; box-shadow: inset 4px 0 0 var(--akzent); }
+.schritte li.spaeter { color: #a0a8b2; }
+.material li { list-style: none; margin-left: -1.3em; display: flex; gap: .6em; padding: .4em 0; border-bottom: 1px solid var(--linie); }
+.material .anzahl { font-weight: 700; min-width: 2.2em; color: var(--akzent); }
+.material .ort { display: block; font-size: .88rem; color: var(--grau); }
+.material .hinweis { display: block; font-size: .88rem; font-style: italic; }
+.klein { font-size: .88rem; color: var(--grau); }
+
+/* SVG-Objekte */
+.obj.neu { animation: rein .7s cubic-bezier(.2,.8,.3,1.2) both; }
+.obj.verborgen { display: none; }
+.obj.pfeil-neu line { stroke-dasharray: 1; stroke-dashoffset: 1; animation: zeichnen .9s ease-out forwards; }
+@keyframes rein { from { opacity: 0; transform: translateY(-0.6px); } to { opacity: 1; transform: none; } }
+@keyframes zeichnen { to { stroke-dashoffset: 0; } }
+
+/* Rückseite */
+.niveaus { display: flex; gap: 4px; margin-top: .3rem; flex-wrap: wrap; }
+.niveau { font-size: .78rem; padding: .25em .6em; border-radius: 999px; background: #eceff3; color: #9aa3ad; font-weight: 600; }
+.niveau.an { background: var(--blau); color: #fff; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-size: .85rem; padding: .25em .7em; border-radius: 999px; background: #fff1e6; color: #9a4a17; font-weight: 600; }
+.chip.koerper { background: #e7f3ec; color: #22643f; }
+.ani-platzhalter { border: 2px dashed var(--linie); border-radius: 14px; padding: 1.2rem; text-align: center; color: var(--grau); background: #f7f9fb; }
+.ani-platzhalter .gross-symbol { font-size: 2.4rem; }
+.fehler li::marker { content: "✗  "; color: var(--rot); }
+.sicher li::marker { content: "⚠  "; color: var(--gelb); }
+.hinweisliste li::marker { content: "✓  "; color: var(--gruen); }
+.variante { border: 1px solid var(--linie); border-radius: 12px; padding: .6rem .8rem; margin-top: .5rem; }
+.variante .niveau { margin-right: .4rem; }
+.infoknopf { width: 48px; height: 48px; border-radius: 50%; border: 0; background: var(--akzent); color: #fff; font: 700 1.5rem Georgia, serif; font-style: italic; cursor: pointer; flex: none; }
+
+/* Timer-Leiste */
+.timer { position: relative; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 1rem;
+  padding: .7rem 1.2rem calc(.9rem + var(--safe-b)); background: #2b3440; color: #fff; transition: background .4s; }
+.timer[data-phase="vorlauf"], .gross[data-phase="vorlauf"] { background: #2d5f9a; }
+.timer[data-phase="belastung"], .gross[data-phase="belastung"] { background: var(--gruen); }
+.timer[data-phase="wechsel"], .gross[data-phase="wechsel"] { background: #c98a12; }
+.timer[data-phase="fertig"], .gross[data-phase="fertig"] { background: #5a3e8c; }
+.timer-info { display: flex; flex-direction: column; }
+.timer-phase { font-size: 1.3rem; font-weight: 700; }
+.timer-runde { opacity: .85; }
+.timer-zeit { font: 700 3rem/1 ui-monospace, "SF Mono", Menlo, monospace; font-variant-numeric: tabular-nums; background: none; border: 0; color: inherit; cursor: pointer; padding: 0 .3em; }
+.timer-knoepfe { display: flex; gap: .5rem; justify-content: flex-end; }
+.timer .knopf { background: rgba(255,255,255,.95); color: #2b3440; }
+.timer .knopf.leise { background: transparent; color: #fff; box-shadow: inset 0 0 0 2px rgba(255,255,255,.7); }
+.timer-balken { position: absolute; left: 0; right: 0; top: 0; height: 5px; background: rgba(255,255,255,.2); }
+.timer-balken div { height: 100%; width: 0; background: #fff; }
+@media (max-width: 640px) { .timer { grid-template-columns: 1fr auto; } .timer-knoepfe { grid-column: 1 / -1; justify-content: center; } }
+
+.gross { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #2b3440; color: #fff; text-align: center; transition: background .4s; }
+.gross[hidden] { display: none; }
+.gross-phase { font-size: 3.5rem; font-weight: 800; }
+.gross-zeit { font: 800 min(38vw, 42vh)/1 ui-monospace, "SF Mono", Menlo, monospace; font-variant-numeric: tabular-nums; }
+.gross-runde { font-size: 1.8rem; opacity: .9; }
+.gross-hinweis { font-size: 2.4rem; font-weight: 800; min-height: 1.2em; margin-top: .3em; }
+.gross-titel { font-size: 1.4rem; opacity: .8; margin-top: .4em; }
+.gross-tipp { position: absolute; bottom: 1rem; opacity: .6; }
+.blinken { animation: blinken .5s ease-in-out 3; }
+@keyframes blinken { 50% { filter: brightness(1.6); } }
+
+dialog { border: 0; border-radius: 18px; padding: 0; max-width: min(560px, 92vw); box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+dialog::backdrop { background: rgba(20,30,45,.55); }
+.formular { padding: 1.3rem 1.5rem; display: flex; flex-direction: column; gap: .8rem; max-height: 80vh; overflow-y: auto; }
+.formular h2 { font-size: 1.3rem; margin: 0; }
+.formular label { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.formular input[type=number] { width: 6em; min-height: 44px; font-size: 1.1rem; border-radius: 10px; border: 1px solid var(--linie); padding: 0 .6em; text-align: right; }
+.formular .schalter { justify-content: flex-start; }
+.formular .schalter input { width: 24px; height: 24px; }
+.zeile { display: flex; gap: .6rem; justify-content: flex-end; margin-top: .4rem; }
+.vorlagen { display: flex; flex-wrap: wrap; gap: .4rem; }
+.vorlagen .knopf { min-height: 38px; padding: .3em .8em; font-size: .95rem; }
+.leer { padding: 3rem; text-align: center; color: var(--grau); }
+</style>
+</head>
+<body>
+<header class="kopf">
+  <button class="knopf rund" id="karte-zurueck" aria-label="Vorherige Karte">‹</button>
+  <select id="kartenwahl" aria-label="Übung auswählen"></select>
+  <button class="knopf rund" id="karte-vor" aria-label="Nächste Karte">›</button>
+</header>
+
+<main class="buehne">
+  <div class="karte" id="karte">
+    <div class="karte-innen">
+      <section class="seite vorn" id="vorderseite" aria-label="Vorderseite: Aufbau"></section>
+      <section class="seite hinten" id="rueckseite" aria-label="Rückseite: Durchführung"></section>
+    </div>
+  </div>
+</main>
+
+<footer class="timer" id="timer" data-phase="bereit">
+  <div class="timer-info">
+    <span class="timer-phase" id="timer-phase">Bereit</span>
+    <span class="timer-runde" id="timer-runde"></span>
+  </div>
+  <button class="timer-zeit" id="timer-zeit" aria-label="Großanzeige öffnen">0:40</button>
+  <div class="timer-knoepfe">
+    <button class="knopf" id="timer-start">Start</button>
+    <button class="knopf leise" id="timer-reset">Zurücksetzen</button>
+    <button class="knopf leise rund" id="timer-einstellen" aria-label="Timer einstellen">⚙</button>
+  </div>
+  <div class="timer-balken"><div id="timer-fortschritt"></div></div>
+</footer>
+
+<div class="gross" id="gross" hidden data-phase="bereit">
+  <div class="gross-phase" id="gross-phase"></div>
+  <div class="gross-zeit" id="gross-zeit"></div>
+  <div class="gross-runde" id="gross-runde"></div>
+  <div class="gross-hinweis" id="gross-hinweis"></div>
+  <div class="gross-titel" id="gross-titel"></div>
+  <p class="gross-tipp">Tippen zum Schließen</p>
+</div>
+
+<dialog id="einstellungen">
+  <form method="dialog" class="formular">
+    <h2>Timer einstellen</h2>
+    <div class="vorlagen" id="vorlagen"></div>
+    <label>Belastung (Sekunden) <input type="number" id="e-belastung" min="5" max="600" step="5" inputmode="numeric"></label>
+    <label>Wechsel / Pause (Sekunden) <input type="number" id="e-wechsel" min="0" max="300" step="5" inputmode="numeric"></label>
+    <label>Runden (0 = ohne Ende) <input type="number" id="e-runden" min="0" max="50" inputmode="numeric"></label>
+    <label>Vorlauf (Sekunden) <input type="number" id="e-vorlauf" min="0" max="30" inputmode="numeric"></label>
+    <label class="schalter"><input type="checkbox" id="e-ton"> Signaltöne</label>
+    <p class="klein">Später kann der Timer zentral vom Lehrer-iPad gesteuert werden. Dann gelten dessen Einstellungen.</p>
+    <div class="zeile">
+      <button class="knopf leise" value="abbrechen">Abbrechen</button>
+      <button class="knopf" value="ok" id="e-ok">Übernehmen</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="infodialog">
+  <form method="dialog" class="formular">
+    <div id="info-inhalt"></div>
+    <div class="zeile"><button class="knopf" value="ok">Schließen</button></div>
+  </form>
+</dialog>
+
+<script>window.KARTEI_EINZELDATEI = true;</script>
+<script>
+/* Automatisch erzeugt von werkzeuge/bauen.py. Nicht von Hand ändern. */
+window.KARTEI_DATEN = {
+ "material": {
+  "formatVersion": 1,
+  "orte": [
+   {
+    "id": "geraeteraum-1",
+    "name": "Geräteraum 1",
+    "beschreibung": "Platzhalter, bitte an eure Halle anpassen"
+   },
+   {
+    "id": "kleingeraeteschrank",
+    "name": "Kleingeräteschrank",
+    "beschreibung": "Platzhalter"
+   }
+  ],
+  "material": [
+   {
+    "id": "turnmatte",
+    "name": "Turnmatte",
+    "ort": "geraeteraum-1",
+    "bestand": 12,
+    "masse": {
+     "breite": 2.0,
+     "tiefe": 1.0
+    },
+    "symbol": "matte"
+   },
+   {
+    "id": "langbank",
+    "name": "Langbank",
+    "ort": "geraeteraum-1",
+    "bestand": 6,
+    "masse": {
+     "breite": 3.5,
+     "tiefe": 0.3
+    },
+    "symbol": "bank"
+   },
+   {
+    "id": "huetchen",
+    "name": "Hütchen",
+    "ort": "kleingeraeteschrank",
+    "bestand": 30,
+    "masse": {
+     "breite": 0.2,
+     "tiefe": 0.2
+    },
+    "symbol": "huetchen"
+   },
+   {
+    "id": "gymnastikstab",
+    "name": "Gymnastikstab",
+    "ort": "kleingeraeteschrank",
+    "bestand": 20,
+    "masse": {
+     "breite": 1.0,
+     "tiefe": 0.05
+    },
+    "symbol": "stab"
+   },
+   {
+    "id": "medizinball-2kg",
+    "name": "Medizinball 2 kg",
+    "ort": "kleingeraeteschrank",
+    "bestand": 8,
+    "masse": {
+     "breite": 0.25,
+     "tiefe": 0.25
+    },
+    "symbol": "ball"
+   }
+  ]
+ },
+ "uebungen": [
+  {
+   "id": "bankueberquerung-einbeinig",
+   "formatVersion": 1,
+   "titel": "Einbeinige Bankläufe",
+   "kurzbeschreibung": "Auf der umgedrehten Langbank balancieren, am Ende auf einem Bein stehen bleiben.",
+   "sportart": "fitness",
+   "kategorien": [
+    "koordination",
+    "gleichgewicht"
+   ],
+   "koerperbereiche": [
+    "beine",
+    "rumpf"
+   ],
+   "niveaus": [
+    "anfaenger",
+    "fortgeschrittene",
+    "geuebte"
+   ],
+   "tags": [
+    "balance"
+   ],
+   "material": [
+    {
+     "material": "langbank",
+     "anzahl": 1,
+     "hinweis": "umgedreht, schmale Seite nach oben"
+    },
+    {
+     "material": "turnmatte",
+     "anzahl": 2,
+     "hinweis": "Absicherung an den Seiten"
+    }
+   ],
+   "aufbau": {
+    "flaeche": {
+     "breite": 5,
+     "tiefe": 3
+    },
+    "schritte": [
+     {
+      "text": "Langbank in die Mitte stellen und umdrehen, sodass der schmale Balken oben liegt.",
+      "objekte": [
+       {
+        "typ": "material",
+        "material": "langbank",
+        "x": 2.5,
+        "y": 1.5,
+        "drehung": 0,
+        "text": "umgedreht"
+       }
+      ]
+     },
+     {
+      "text": "Je eine Turnmatte längs vor und hinter die Bank legen.",
+      "objekte": [
+       {
+        "typ": "material",
+        "material": "turnmatte",
+        "x": 2.5,
+        "y": 0.75,
+        "drehung": 0
+       },
+       {
+        "typ": "material",
+        "material": "turnmatte",
+        "x": 2.5,
+        "y": 2.25,
+        "drehung": 0
+       }
+      ]
+     },
+     {
+      "text": "Laufrichtung: Start links, Ziel rechts, zurück neben der Bank.",
+      "objekte": [
+       {
+        "typ": "pfeil",
+        "x": 0.9,
+        "y": 1.5,
+        "nach": {
+         "x": 4.1,
+         "y": 1.5
+        }
+       },
+       {
+        "typ": "pfeil",
+        "x": 4.3,
+        "y": 2.8,
+        "nach": {
+         "x": 0.7,
+         "y": 2.8
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "durchfuehrung": {
+    "ausgangsposition": "Am linken Ende der Bank aufsteigen, Arme seitlich ausgestreckt.",
+    "ablauf": [
+     "Langsam über den Balken bis zum Ende gehen.",
+     "Am Ende 5 Sekunden auf einem Bein stehen.",
+     "Absteigen und neben der Bank zurück zum Start gehen."
+    ],
+    "hinweise": [
+     "Blick nach vorne auf das Ende der Bank, nicht auf die Füße.",
+     "Rumpf anspannen."
+    ],
+    "typischeFehler": [
+     "Zu schnelles Gehen.",
+     "Blick nach unten."
+    ],
+    "sicherheit": [
+     "Nur eine Person gleichzeitig auf der Bank.",
+     "Bei Gleichgewichtsverlust seitlich auf die Matte abspringen."
+    ],
+    "belastung": {
+     "modus": "zeit",
+     "empfehlung": "So viele saubere Durchgänge wie möglich.",
+     "seitenwechsel": true
+    },
+    "varianten": [
+     {
+      "niveau": "anfaenger",
+      "titel": "Bank normal herum",
+      "beschreibung": "Auf der breiten Sitzfläche gehen."
+     },
+     {
+      "niveau": "profis",
+      "titel": "Mit geschlossenen Augen",
+      "beschreibung": "Einbeinstand am Ende mit geschlossenen Augen."
+     }
+    ],
+    "animation": {
+     "datei": null,
+     "clip": null
+    },
+    "kameraAuswertung": {
+     "moeglich": true,
+     "kriterien": [
+      "Dauer des Einbeinstands",
+      "Schwankung des Oberkörpers"
+     ]
+    }
+   },
+   "hintergrund": {
+    "text": "Gleichgewicht entsteht aus dem Zusammenspiel von Augen, Innenohr und den Sinnesrezeptoren in Muskeln und Gelenken. Wer auf einer schmalen Fläche balanciert, trainiert genau dieses Zusammenspiel und beugt so Verletzungen wie dem Umknicken vor.",
+    "muskeln": [
+     "Fußmuskulatur",
+     "Wadenmuskulatur",
+     "Rumpfmuskulatur"
+    ],
+    "quellen": []
+   },
+   "meta": {
+    "autor": "Beispiel (Claude)",
+    "erstellt": "2026-12-15",
+    "status": "entwurf"
+   }
+  },
+  {
+   "id": "kniebeuge-mit-stab",
+   "formatVersion": 1,
+   "titel": "Kniebeuge mit Gymnastikstab",
+   "kurzbeschreibung": "Tiefe Kniebeuge mit Stab über Kopf als Haltungskontrolle.",
+   "sportart": "fitness",
+   "kategorien": [
+    "kraft",
+    "beweglichkeit"
+   ],
+   "koerperbereiche": [
+    "beine",
+    "huefte-gesaess",
+    "rumpf"
+   ],
+   "niveaus": [
+    "anfaenger",
+    "fortgeschrittene"
+   ],
+   "tags": [
+    "eigengewicht",
+    "grunduebung"
+   ],
+   "material": [
+    {
+     "material": "gymnastikstab",
+     "anzahl": 2,
+     "hinweis": "einer pro Person, zwei Personen pro Station"
+    },
+    {
+     "material": "huetchen",
+     "anzahl": 2
+    }
+   ],
+   "aufbau": {
+    "flaeche": {
+     "breite": 3,
+     "tiefe": 2
+    },
+    "schritte": [
+     {
+      "text": "Zwei Hütchen im Abstand von 2 m nebeneinander aufstellen. Sie markieren die zwei Übungsplätze.",
+      "objekte": [
+       {
+        "typ": "material",
+        "material": "huetchen",
+        "x": 0.5,
+        "y": 1.0
+       },
+       {
+        "typ": "material",
+        "material": "huetchen",
+        "x": 2.5,
+        "y": 1.0
+       }
+      ]
+     },
+     {
+      "text": "Je einen Gymnastikstab hinter jedes Hütchen auf den Boden legen.",
+      "objekte": [
+       {
+        "typ": "material",
+        "material": "gymnastikstab",
+        "x": 0.5,
+        "y": 1.4,
+        "drehung": 0
+       },
+       {
+        "typ": "material",
+        "material": "gymnastikstab",
+        "x": 2.5,
+        "y": 1.4,
+        "drehung": 0
+       }
+      ]
+     },
+     {
+      "text": "Übende stellen sich hinter die Hütchen, Blick zum Hütchen.",
+      "objekte": [
+       {
+        "typ": "person",
+        "x": 0.5,
+        "y": 1.8,
+        "text": "A"
+       },
+       {
+        "typ": "person",
+        "x": 2.5,
+        "y": 1.8,
+        "text": "B"
+       }
+      ]
+     }
+    ],
+    "abbau": "Stäbe zurück in den Kleingeräteschrank, Hütchen stapeln."
+   },
+   "durchfuehrung": {
+    "ausgangsposition": "Hüftbreiter Stand, Fußspitzen leicht nach außen, Stab mit gestreckten Armen über dem Kopf.",
+    "ablauf": [
+     "Gesäß nach hinten unten absenken, als ob du dich auf einen Stuhl setzt.",
+     "So tief gehen, wie der Rücken gerade bleibt (Ziel: Oberschenkel waagerecht).",
+     "Kurz halten, dann kraftvoll über die ganze Fußsohle nach oben drücken."
+    ],
+    "atmung": "Beim Absenken einatmen, beim Hochdrücken ausatmen.",
+    "hinweise": [
+     "Knie zeigen in Richtung Fußspitzen.",
+     "Fersen bleiben am Boden.",
+     "Der Stab bleibt über dem Kopf und kippt nicht nach vorne."
+    ],
+    "typischeFehler": [
+     "Knie fallen nach innen.",
+     "Fersen heben ab.",
+     "Oberkörper kippt weit nach vorn, Stab wandert vor den Kopf."
+    ],
+    "sicherheit": [
+     "Bei Knieschmerzen nur bis zur halben Tiefe gehen."
+    ],
+    "belastung": {
+     "modus": "zeit",
+     "empfehlung": "Ruhiges Tempo, 2 Sekunden runter, 1 Sekunde hoch.",
+     "seitenwechsel": false
+    },
+    "varianten": [
+     {
+      "niveau": "anfaenger",
+      "titel": "Ohne Stab",
+      "beschreibung": "Arme nach vorne gestreckt, das erleichtert das Gleichgewicht."
+     },
+     {
+      "niveau": "geuebte",
+      "titel": "Mit Medizinball",
+      "beschreibung": "Medizinball vor der Brust halten statt Stab über Kopf.",
+      "zusatzMaterial": [
+       "medizinball-2kg"
+      ]
+     }
+    ],
+    "animation": {
+     "datei": null,
+     "clip": null
+    },
+    "kameraAuswertung": {
+     "moeglich": true,
+     "kriterien": [
+      "Wiederholungen zählen",
+      "Tiefe: Hüfte auf Kniehöhe",
+      "Knie nicht nach innen"
+     ]
+    }
+   },
+   "hintergrund": {
+    "text": "Die Kniebeuge ist eine der wichtigsten Grundübungen. Sie kräftigt die gesamte Beinmuskulatur und trainiert gleichzeitig die Beweglichkeit in Hüfte und Sprunggelenk. Der Stab über dem Kopf macht sichtbar, ob der Oberkörper aufrecht bleibt.",
+    "muskeln": [
+     "Quadrizeps",
+     "Großer Gesäßmuskel",
+     "Rückenstrecker"
+    ],
+    "quellen": []
+   },
+   "meta": {
+    "autor": "Beispiel (Claude)",
+    "erstellt": "2026-12-15",
+    "status": "entwurf"
+   }
+  }
+ ]
+};
+</script>
+<script>
+/* Zirkel-Timer: reine Rechenlogik, ohne Oberfläche.
+ *
+ * Der Zustand wird NIE hochgezählt, sondern immer aus der absoluten Startzeit
+ * berechnet: zustand(plan, lauf, jetzt). Dadurch zeigen später alle iPads, die
+ * denselben Plan und dieselbe Startzeit bekommen (Zirkel-Code, Schritt 3),
+ * automatisch dieselbe Phase an. Ein Gerät, das kurz schläft oder neu lädt,
+ * ist sofort wieder synchron.
+ *
+ * plan = { vorlauf: s, belastung: s, wechsel: s, runden: n (0 = endlos) }
+ * lauf = { startZeit: ms seit 1970 | null, pausiertSeit: ms | null }
+ * jetzt = Date.now() + uhrVersatz (Versatz zur Lehrer-Uhr, lokal 0)
+ */
+(function (global) {
+  "use strict";
+
+  function neuerLauf() { return { startZeit: null, pausiertSeit: null }; }
+
+  function starte(lauf, jetzt) {
+    if (lauf.startZeit === null) return { startZeit: jetzt, pausiertSeit: null };
+    if (lauf.pausiertSeit !== null) return setzeFort(lauf, jetzt);
+    return lauf;
+  }
+  function pausiere(lauf, jetzt) {
+    if (lauf.startZeit === null || lauf.pausiertSeit !== null) return lauf;
+    return { startZeit: lauf.startZeit, pausiertSeit: jetzt };
+  }
+  function setzeFort(lauf, jetzt) {
+    if (lauf.pausiertSeit === null) return lauf;
+    return { startZeit: lauf.startZeit + (jetzt - lauf.pausiertSeit), pausiertSeit: null };
+  }
+
+  function gesamtDauer(plan) {
+    if (!plan.runden) return Infinity;
+    return plan.vorlauf + plan.runden * plan.belastung + (plan.runden - 1) * plan.wechsel;
+  }
+
+  /** Liefert {phase, runde, rest, dauer, fortschritt, laeuft, pausiert}.
+   *  phase: 'bereit' | 'vorlauf' | 'belastung' | 'wechsel' | 'fertig' */
+  function zustand(plan, lauf, jetzt) {
+    var basis = { runde: 0, runden: plan.runden, laeuft: false, pausiert: false };
+    if (lauf.startZeit === null) {
+      return Object.assign(basis, { phase: "bereit", rest: plan.belastung, dauer: plan.belastung, fortschritt: 0 });
+    }
+    var bezug = lauf.pausiertSeit !== null ? lauf.pausiertSeit : jetzt;
+    var t = (bezug - lauf.startZeit) / 1000; // vergangene Sekunden
+    basis.laeuft = lauf.pausiertSeit === null;
+    basis.pausiert = lauf.pausiertSeit !== null;
+
+    if (t < 0) { // Start liegt in der Zukunft (zentraler Start): als Vorlauf anzeigen
+      return Object.assign(basis, { phase: "vorlauf", rest: -t + plan.vorlauf, dauer: plan.vorlauf, fortschritt: 0 });
+    }
+    if (t < plan.vorlauf) {
+      return Object.assign(basis, { phase: "vorlauf", rest: plan.vorlauf - t, dauer: plan.vorlauf, fortschritt: t / plan.vorlauf });
+    }
+    t -= plan.vorlauf;
+    var zyklus = plan.belastung + plan.wechsel;
+    var runde = Math.floor(t / zyklus);
+    var imZyklus = t - runde * zyklus;
+    if (plan.runden && (runde >= plan.runden || (runde === plan.runden - 1 && imZyklus >= plan.belastung))) {
+      return Object.assign(basis, { phase: "fertig", runde: plan.runden, rest: 0, dauer: 0, fortschritt: 1, laeuft: false });
+    }
+    basis.runde = runde + 1;
+    if (imZyklus < plan.belastung) {
+      return Object.assign(basis, { phase: "belastung", rest: plan.belastung - imZyklus, dauer: plan.belastung, fortschritt: imZyklus / plan.belastung });
+    }
+    var w = imZyklus - plan.belastung;
+    return Object.assign(basis, { phase: "wechsel", rest: plan.wechsel - w, dauer: plan.wechsel, fortschritt: w / plan.wechsel });
+  }
+
+  function formatiere(sekunden) {
+    var s = Math.max(0, Math.ceil(sekunden - 1e-6));
+    var m = Math.floor(s / 60);
+    return m + ":" + String(s % 60).padStart(2, "0");
+  }
+
+  var ZirkelTimer = { neuerLauf: neuerLauf, starte: starte, pausiere: pausiere, setzeFort: setzeFort,
+    zustand: zustand, gesamtDauer: gesamtDauer, formatiere: formatiere };
+  if (typeof module !== "undefined" && module.exports) module.exports = ZirkelTimer;
+  global.ZirkelTimer = ZirkelTimer;
+})(typeof window !== "undefined" ? window : globalThis);
+</script>
+<script>
+/* Zirkel-Kartei: Karte anzeigen, umdrehen, Aufbau animieren, Timer. */
+(function () {
+  "use strict";
+
+  var DATEN = window.KARTEI_DATEN || { material: { orte: [], material: [] }, uebungen: [] };
+  var NIVEAUS = [["anfaenger", "Anfänger"], ["fortgeschrittene", "Fortgeschrittene"], ["geuebte", "Geübte"], ["profis", "Profis"], ["elite", "Elite"]];
+  var NIVEAU_NAME = Object.fromEntries(NIVEAUS);
+  var KATEGORIE_NAME = { kraft: "Kraft", koordination: "Koordination", ausdauer: "Ausdauer", schnelligkeit: "Schnelligkeit",
+    beweglichkeit: "Beweglichkeit", gleichgewicht: "Gleichgewicht", spielfaehigkeit: "Spielfähigkeit" };
+  var KOERPER_NAME = { beine: "Beine", "huefte-gesaess": "Hüfte/Gesäß", rumpf: "Rumpf", ruecken: "Rücken", brust: "Brust",
+    schultern: "Schultern", arme: "Arme", ganzkoerper: "Ganzkörper" };
+
+  var materialById = {}, ortById = {};
+  (DATEN.material.material || []).forEach(function (m) { materialById[m.id] = m; });
+  (DATEN.material.orte || []).forEach(function (o) { ortById[o.id] = o; });
+  var karten = DATEN.uebungen.slice().sort(function (a, b) { return a.titel.localeCompare(b.titel, "de"); });
+
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function liste(arr, klasse) { return arr && arr.length ? '<ul class="' + (klasse || "") + '">' + arr.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" : ""; }
+  function block(titel, inhalt) { return inhalt ? '<div class="block"><h2>' + esc(titel) + "</h2>" + inhalt + "</div>" : ""; }
+
+  /* ---------- Kartenwahl ---------- */
+  var aktuelle = null;
+  var wahl = $("kartenwahl");
+  wahl.innerHTML = karten.map(function (k) { return '<option value="' + esc(k.id) + '">' + esc(k.titel) + "</option>"; }).join("");
+  wahl.addEventListener("change", function () { zeigeKarte(wahl.value); });
+  $("karte-zurueck").addEventListener("click", function () { blaettern(-1); });
+  $("karte-vor").addEventListener("click", function () { blaettern(1); });
+  function blaettern(d) {
+    var i = karten.indexOf(aktuelle);
+    zeigeKarte(karten[(i + d + karten.length) % karten.length].id);
+  }
+  window.addEventListener("hashchange", function () { var id = idAusHash(); if (id && (!aktuelle || id !== aktuelle.id)) zeigeKarte(id); });
+  function idAusHash() { var m = /^#(?:karte=)?([a-z0-9-]+)$/.exec(location.hash); return m && m[1]; }
+
+  function zeigeKarte(id) {
+    var k = karten.filter(function (x) { return x.id === id; })[0] || karten[0];
+    if (!k) { $("vorderseite").innerHTML = '<div class="leer">Keine Übungen gefunden. Bitte werkzeuge/bauen.py ausführen.</div>'; return; }
+    aktuelle = k;
+    wahl.value = k.id;
+    if (location.hash !== "#" + k.id) { try { history.replaceState(null, "", "#" + k.id); } catch (e) {} }
+    $("karte").classList.remove("gedreht");
+    $("vorderseite").innerHTML = vorderseite(k);
+    $("rueckseite").innerHTML = rueckseite(k);
+    $("vorderseite").scrollTop = 0; $("rueckseite").scrollTop = 0;
+    document.querySelectorAll("[data-umdrehen]").forEach(function (b) { b.addEventListener("click", umdrehen); });
+    $("infoknopf").addEventListener("click", zeigeInfo);
+    $("gross-titel").textContent = k.titel;
+    aufbauStarten(k);
+  }
+  function umdrehen() {
+    var karte = $("karte");
+    karte.classList.toggle("gedreht");
+    if (!karte.classList.contains("gedreht")) aufbauStarten(aktuelle);
+  }
+
+  /* ---------- Vorderseite ---------- */
+  function vorderseite(k) {
+    var a = k.aufbau;
+    var mat = (k.material || []).map(function (e) {
+      var m = materialById[e.material] || { name: e.material };
+      var ort = m.ort && ortById[m.ort];
+      return '<li><span class="anzahl">' + e.anzahl + "×</span><span><strong>" + esc(m.name) + "</strong>" +
+        (e.hinweis ? '<span class="hinweis">' + esc(e.hinweis) + "</span>" : "") +
+        (ort ? '<span class="ort">📍 ' + esc(ort.name) + "</span>" : "") + "</span></li>";
+    }).join("");
+    var schritte = a.schritte.map(function (s, i) { return '<li data-schritt="' + (i + 1) + '">' + esc(s.text) + "</li>"; }).join("");
+    return '<div class="seite-kopf"><div class="titelblock"><div class="seitenart">Aufbau</div><h1>' + esc(k.titel) + "</h1>" +
+      (k.kurzbeschreibung ? '<p class="kurz">' + esc(k.kurzbeschreibung) + "</p>" : "") + "</div></div>" +
+      '<div class="seite-inhalt"><div>' +
+        '<div class="plan" id="plan">' + planSvg(k) + "</div>" +
+        '<div class="plansteuerung">' +
+          '<button class="knopf leise rund" id="schritt-zurueck" aria-label="Schritt zurück">‹</button>' +
+          '<span class="schrittzahl" id="schrittzahl"></span>' +
+          '<button class="knopf leise rund" id="schritt-vor" aria-label="Schritt vor">›</button>' +
+          '<button class="knopf leise" id="schritt-abspielen">▶ Abspielen</button>' +
+        "</div>" +
+        '<p class="klein" style="text-align:center">Fläche ' + zahl(a.flaeche.breite) + " m × " + zahl(a.flaeche.tiefe) + " m · Raster 1 m</p>" +
+      "</div><div>" +
+        block("Aufbauschritte", '<ol class="schritte" id="schrittliste">' + schritte + "</ol>") +
+        block("Material pro Station", '<ul class="material">' + mat + "</ul>") +
+        block("Abbau", a.abbau ? "<p>" + esc(a.abbau) + "</p>" : "") +
+      "</div></div>" +
+      '<div class="seite-fuss"><button class="knopf" data-umdrehen>Durchführung ↻</button></div>';
+  }
+  function zahl(x) { return String(x).replace(".", ","); }
+
+  /* Draufsicht als SVG. Koordinaten in Metern, Ursprung oben links, x/y = Mitte des Objekts. */
+  function planSvg(k) {
+    var b = k.aufbau.flaeche.breite, t = k.aufbau.flaeche.tiefe, r = 0.35;
+    var g = [];
+    for (var x = 1; x < b; x++) g.push('<line x1="' + x + '" y1="0" x2="' + x + '" y2="' + t + '"/>');
+    for (var y = 1; y < t; y++) g.push('<line x1="0" y1="' + y + '" x2="' + b + '" y2="' + y + '"/>');
+    var objekte = [], beschriftungen = [];
+    k.aufbau.schritte.forEach(function (s, i) {
+      (s.objekte || []).forEach(function (o) {
+        objekte.push(objektSvg(o, i + 1));
+        // Beschriftungen von Material/Markierungen in eigener oberster Ebene, damit nichts sie verdeckt
+        if (o.text && (o.typ === "material" || o.typ === "markierung")) {
+          var m = materialById[o.material] || {}, d = o.typ === "material" ? ((m.masse && m.masse.tiefe) || 0.5) : 0.4;
+          beschriftungen.push('<g class="obj" data-s="' + (i + 1) + '"><g transform="translate(' + o.x + " " + o.y + ')">' + beschriftung(o.text, 0, d / 2 + 0.17) + "</g></g>");
+        }
+      });
+    });
+    return '<svg viewBox="' + (-r) + " " + (-r) + " " + (b + 2 * r) + " " + (t + 2 * r) + '" role="img" aria-label="Aufbauplan von oben">' +
+      '<defs><marker id="spitze" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">' +
+      '<path d="M0 0 L10 5 L0 10 z" fill="#e0702b"/></marker></defs>' +
+      '<rect x="0" y="0" width="' + b + '" height="' + t + '" fill="#fff" stroke="#b9c3cf" stroke-width="0.03" rx="0.05"/>' +
+      '<g stroke="#e3e8ee" stroke-width="0.015">' + g.join("") + "</g>" +
+      objekte.join("") + beschriftungen.join("") + "</svg>";
+  }
+
+  function objektSvg(o, schritt) {
+    var inner = "", dreh = o.drehung || 0;
+    if (o.typ === "material") {
+      var m = materialById[o.material] || {};
+      var w = (m.masse && m.masse.breite) || 0.5, d = (m.masse && m.masse.tiefe) || 0.5;
+      inner = symbol(m.symbol, w, d);
+    } else if (o.typ === "person") {
+      inner = '<circle r="0.22" fill="#1f3a5f"/><circle r="0.22" fill="none" stroke="#fff" stroke-width="0.03"/>' +
+        (o.text ? '<text y="0.075" text-anchor="middle" font-size="0.22" font-weight="700" fill="#fff">' + esc(o.text) + "</text>" : "");
+    } else if (o.typ === "markierung") {
+      inner = '<path d="M-0.15 -0.15 L0.15 0.15 M0.15 -0.15 L-0.15 0.15" stroke="#c2412d" stroke-width="0.06" stroke-linecap="round"/>';
+    } else if (o.typ === "pfeil") {
+      var mx = (o.x + o.nach.x) / 2, my = (o.y + o.nach.y) / 2;
+      return '<g class="obj pfeil" data-s="' + schritt + '"><line x1="' + o.x + '" y1="' + o.y + '" x2="' + o.nach.x + '" y2="' + o.nach.y +
+        '" pathLength="1" stroke="#e0702b" stroke-width="0.06" stroke-linecap="round" marker-end="url(#spitze)"/>' +
+        (o.text ? '<g transform="translate(' + mx + " " + my + ')">' + beschriftung(o.text, 0, -0.12) + "</g>" : "") + "</g>";
+    } else if (o.typ === "text") {
+      return '<g class="obj" data-s="' + schritt + '"><g transform="translate(' + o.x + " " + o.y + ')">' + beschriftung(o.text, 0, 0) + "</g></g>";
+    }
+    return '<g class="obj" data-s="' + schritt + '"><g transform="translate(' + o.x + " " + o.y + ")" + '"><g transform="rotate(' + dreh + ')">' + inner + "</g></g></g>";
+  }
+  function beschriftung(text, x, y) {
+    return '<text x="' + x + '" y="' + y + '" text-anchor="middle" font-size="0.17" fill="#1d232b" stroke="#fff" stroke-width="0.05" paint-order="stroke">' + esc(text) + "</text>";
+  }
+  function symbol(art, w, d) {
+    var rect = function (fill, stroke, rx) {
+      return '<rect x="' + (-w / 2) + '" y="' + (-d / 2) + '" width="' + w + '" height="' + d + '" rx="' + (rx || 0.04) + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="0.03"/>';
+    };
+    switch (art) {
+      case "matte": return rect("#9cc1ea", "#3f6fa8", 0.08) + '<line x1="' + (-w / 2 + 0.1) + '" y1="0" x2="' + (w / 2 - 0.1) + '" y2="0" stroke="#3f6fa8" stroke-width="0.015" stroke-dasharray="0.08 0.06"/>';
+      case "bank": return rect("#d9a66b", "#8a5a2b") + '<line x1="' + (-w / 2 + 0.05) + '" y1="0" x2="' + (w / 2 - 0.05) + '" y2="0" stroke="#8a5a2b" stroke-width="0.03"/>';
+      case "huetchen": return '<circle r="0.13" fill="#f08a24" stroke="#a6520c" stroke-width="0.03"/><circle r="0.045" fill="#fff"/>';
+      case "stab": return '<rect x="' + (-w / 2) + '" y="-0.03" width="' + w + '" height="0.06" rx="0.03" fill="#e6c02e" stroke="#8b7210" stroke-width="0.015"/>';
+      case "ball": return '<circle r="' + Math.max(w, 0.2) / 2 + '" fill="#b5523b" stroke="#6e2d1f" stroke-width="0.025"/>';
+      case "kasten": return rect("#e8d2a8", "#8a5a2b") + '<rect x="' + (-w / 2 + 0.08) + '" y="' + (-d / 2 + 0.08) + '" width="' + (w - 0.16) + '" height="' + (d - 0.16) + '" fill="none" stroke="#8a5a2b" stroke-width="0.02"/>';
+      default: return rect("#cfd6de", "#6b7682");
+    }
+  }
+
+  /* ---------- Aufbau-Animation ---------- */
+  var schritt = 0, anzahlSchritte = 0, abspielTimer = null;
+  function aufbauStarten(k) {
+    anzahlSchritte = k.aufbau.schritte.length;
+    $("schritt-zurueck").onclick = function () { stoppeAbspielen(); zeigeSchritt(Math.max(1, schritt - 1), false); };
+    $("schritt-vor").onclick = function () { stoppeAbspielen(); zeigeSchritt(Math.min(anzahlSchritte, schritt + 1), true); };
+    $("schritt-abspielen").onclick = function () { abspielen(); };
+    document.querySelectorAll("#schrittliste li").forEach(function (li) {
+      li.onclick = function () { stoppeAbspielen(); zeigeSchritt(+li.dataset.schritt, true); };
+    });
+    abspielen();
+  }
+  function abspielen() {
+    stoppeAbspielen();
+    zeigeSchritt(1, true);
+    $("schritt-abspielen").textContent = "■ Stopp";
+    $("schritt-abspielen").onclick = function () { stoppeAbspielen(); };
+    if (anzahlSchritte <= 1) { stoppeAbspielen(); return; }
+    abspielTimer = setInterval(function () {
+      zeigeSchritt(schritt + 1, true);
+      if (schritt >= anzahlSchritte) stoppeAbspielen();
+    }, 2600);
+  }
+  function stoppeAbspielen() {
+    if (abspielTimer) clearInterval(abspielTimer);
+    abspielTimer = null;
+    var b = $("schritt-abspielen");
+    if (b) { b.textContent = "▶ Abspielen"; b.onclick = function () { abspielen(); }; }
+  }
+  function zeigeSchritt(n, animieren) {
+    schritt = n;
+    document.querySelectorAll("#plan .obj").forEach(function (g) {
+      var s = +g.dataset.s;
+      g.classList.remove("neu", "pfeil-neu");
+      g.classList.toggle("verborgen", s > n);
+      if (s === n && animieren) {
+        void g.getBoundingClientRect(); // Animation neu starten
+        g.classList.add(g.classList.contains("pfeil") ? "pfeil-neu" : "neu");
+      }
+    });
+    document.querySelectorAll("#schrittliste li").forEach(function (li) {
+      var s = +li.dataset.schritt;
+      li.classList.toggle("aktiv", s === n);
+      li.classList.toggle("spaeter", s > n);
+    });
+    $("schrittzahl").textContent = "Schritt " + n + " von " + anzahlSchritte;
+    $("schritt-zurueck").disabled = n <= 1;
+    $("schritt-vor").disabled = n >= anzahlSchritte;
+  }
+
+  /* ---------- Rückseite ---------- */
+  function rueckseite(k) {
+    var d = k.durchfuehrung;
+    var niv = '<div class="niveaus" aria-label="Geeignet für">' + NIVEAUS.map(function (n) {
+      return '<span class="niveau' + (k.niveaus.indexOf(n[0]) >= 0 ? " an" : "") + '">' + n[1] + "</span>";
+    }).join("") + "</div>";
+    var chips = '<div class="chips">' + k.kategorien.map(function (c) { return '<span class="chip">' + esc(KATEGORIE_NAME[c] || c) + "</span>"; }).join("") +
+      (k.koerperbereiche || []).map(function (c) { return '<span class="chip koerper">' + esc(KOERPER_NAME[c] || c) + "</span>"; }).join("") + "</div>";
+    var bel = d.belastung || {};
+    var belText = [bel.modus === "wiederholungen" ? "Nach Wiederholungen." : bel.modus === "zeit" ? "Nach Zeit (Timer)." : "",
+      bel.empfehlung || "", bel.seitenwechsel ? "Zur Hälfte der Zeit Seite wechseln." : ""].filter(Boolean).join(" ");
+    var varianten = (d.varianten || []).map(function (v) {
+      var zusatz = (v.zusatzMaterial || []).map(function (id) { return (materialById[id] || { name: id }).name; });
+      return '<div class="variante"><span class="niveau an">' + esc(NIVEAU_NAME[v.niveau] || v.niveau) + "</span><strong>" + esc(v.titel) + "</strong><br>" + esc(v.beschreibung) +
+        (zusatz.length ? '<br><span class="klein">Zusätzlich: ' + esc(zusatz.join(", ")) + "</span>" : "") + "</div>";
+    }).join("");
+    var ani = d.animation && d.animation.datei
+      ? '<div class="ani-platzhalter">3D-Animation: ' + esc(d.animation.datei) + " (Anzeige folgt in Schritt 4)</div>"
+      : '<div class="ani-platzhalter"><div class="gross-symbol">🏃</div>3D-Animation der Bewegung folgt in einer späteren Version.</div>';
+
+    return '<div class="seite-kopf"><div class="titelblock"><div class="seitenart">Durchführung</div><h1>' + esc(k.titel) + "</h1>" + niv + "</div>" +
+      '<button class="infoknopf" id="infoknopf" aria-label="Hintergrundwissen">i</button></div>' +
+      '<div class="seite-inhalt"><div>' +
+        '<div class="block">' + chips + "</div>" +
+        '<div class="block">' + ani + "</div>" +
+        block("Ausgangsposition", d.ausgangsposition ? "<p>" + esc(d.ausgangsposition) + "</p>" : "") +
+        block("Ablauf", '<ol>' + d.ablauf.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ol>") +
+        block("Atmung", d.atmung ? "<p>" + esc(d.atmung) + "</p>" : "") +
+      "</div><div>" +
+        block("Darauf achten", liste(d.hinweise, "hinweisliste")) +
+        block("Typische Fehler", liste(d.typischeFehler, "fehler")) +
+        block("Sicherheit", liste(d.sicherheit, "sicher")) +
+        block("Belastung", belText ? "<p>" + esc(belText) + "</p>" : "") +
+        block("Varianten", varianten) +
+      "</div></div>" +
+      '<div class="seite-fuss"><button class="knopf" data-umdrehen>Aufbau ↻</button></div>';
+  }
+
+  function zeigeInfo() {
+    var h = aktuelle.hintergrund || {};
+    $("info-inhalt").innerHTML = "<h2>Hintergrund: " + esc(aktuelle.titel) + "</h2>" +
+      (h.text ? "<p>" + esc(h.text) + "</p>" : '<p class="klein">Noch kein Hintergrundtext hinterlegt.</p>') +
+      block("Beanspruchte Muskeln", liste(h.muskeln)) +
+      block("Quellen", liste(h.quellen));
+    $("infodialog").showModal();
+  }
+
+  /* ---------- Timer ---------- */
+  var T = window.ZirkelTimer;
+  var STANDARD = { vorlauf: 5, belastung: 40, wechsel: 20, runden: 8, ton: true };
+  var plan = Object.assign({}, STANDARD, lade("zk-timerplan"));
+  var lauf = Object.assign(T.neuerLauf(), lade("zk-timerlauf"));
+  var uhrVersatz = 0; // Später: Abstand zur Uhr des Lehrer-iPads (zentraler Countdown)
+  var letzterZustand = null, letzteSekunde = null, wakeLock = null;
+
+  function lade(k) { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (e) { return {}; } }
+  function speichere() { try { localStorage.setItem("zk-timerplan", JSON.stringify(plan)); localStorage.setItem("zk-timerlauf", JSON.stringify(lauf)); } catch (e) {} }
+  function jetzt() { return Date.now() + uhrVersatz; }
+
+  $("timer-start").addEventListener("click", function () {
+    tonEntsperren();
+    var z = T.zustand(plan, lauf, jetzt());
+    if (z.phase === "fertig") lauf = T.neuerLauf();
+    lauf = z.laeuft ? T.pausiere(lauf, jetzt()) : T.starte(lauf, jetzt());
+    speichere(); wachHalten(); tick();
+  });
+  $("timer-reset").addEventListener("click", function () { lauf = T.neuerLauf(); speichere(); wachHalten(); tick(); });
+  $("timer-zeit").addEventListener("click", function () { $("gross").hidden = false; tick(); });
+  $("gross").addEventListener("click", function () { $("gross").hidden = true; });
+
+  var PHASE_NAME = { bereit: "Bereit", vorlauf: "Gleich geht's los", belastung: "Belastung", wechsel: "Wechseln!", fertig: "Geschafft!" };
+  function tick() {
+    var z = T.zustand(plan, lauf, jetzt());
+    var zeit = z.phase === "bereit" ? T.formatiere(plan.belastung) : T.formatiere(z.rest);
+    var runde = z.runde ? "Runde " + z.runde + (plan.runden ? " von " + plan.runden : "") : (plan.runden ? plan.runden + " Runden" : "ohne Ende");
+    var phaseText = PHASE_NAME[z.phase] + (z.pausiert ? " (Pause)" : "");
+    var halbzeit = aktuelle && z.phase === "belastung" && aktuelle.durchfuehrung.belastung && aktuelle.durchfuehrung.belastung.seitenwechsel &&
+      z.fortschritt >= 0.5 && z.fortschritt < 0.62;
+    ["timer", "gross"].forEach(function (id) { $(id).dataset.phase = z.phase; });
+    $("timer-phase").textContent = phaseText;
+    $("timer-runde").textContent = halbzeit ? "Seite wechseln!" : runde;
+    $("timer-zeit").textContent = zeit;
+    $("timer-fortschritt").style.width = (z.fortschritt * 100).toFixed(1) + "%";
+    $("timer-start").textContent = z.laeuft ? "Pause" : z.pausiert ? "Weiter" : "Start";
+    $("gross-phase").textContent = phaseText;
+    $("gross-zeit").textContent = zeit;
+    $("gross-runde").textContent = runde;
+    $("gross-hinweis").textContent = halbzeit ? "Seite wechseln!" : (z.phase === "wechsel" ? "Zur nächsten Station" : "");
+    signale(z);
+    letzterZustand = z;
+  }
+  function signale(z) {
+    if (!z.laeuft && z.phase !== "fertig") { letzteSekunde = null; return; }
+    var alt = letzterZustand;
+    if (alt && (alt.phase !== z.phase || alt.runde !== z.runde) && alt.phase !== "bereit") {
+      if (z.phase === "belastung") ton(880, 0.6); else if (z.phase === "wechsel") ton(520, 0.6); else if (z.phase === "fertig") { ton(660, 0.25); setTimeout(function () { ton(880, 0.5); }, 280); }
+      ["timer", "gross"].forEach(function (id) { var el = $(id); el.classList.remove("blinken"); void el.offsetWidth; el.classList.add("blinken"); });
+      if (z.phase === "fertig") wachHalten();
+    }
+    var sek = Math.ceil(z.rest);
+    if (z.laeuft && sek <= 3 && sek >= 1 && sek !== letzteSekunde && z.phase !== "fertig") ton(660, 0.12);
+    if (z.phase === "belastung" && aktuelle && aktuelle.durchfuehrung.belastung && aktuelle.durchfuehrung.belastung.seitenwechsel &&
+        alt && alt.phase === "belastung" && alt.fortschritt < 0.5 && z.fortschritt >= 0.5) ton(740, 0.3);
+    letzteSekunde = sek;
+  }
+
+  /* Töne: iOS erlaubt Audio erst nach einer Berührung, daher beim Start entsperren. */
+  var audio = null;
+  function tonEntsperren() {
+    if (!plan.ton) return;
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      if (audio.state === "suspended") audio.resume();
+    } catch (e) { audio = null; }
+  }
+  function ton(freq, dauer) {
+    if (!plan.ton || !audio) return;
+    var o = audio.createOscillator(), g = audio.createGain(), t0 = audio.currentTime;
+    o.type = "sine"; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.5, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dauer);
+    o.connect(g); g.connect(audio.destination); o.start(t0); o.stop(t0 + dauer + 0.05);
+  }
+  /* Bildschirm wach halten, solange der Timer läuft (Safari ab iPadOS 16.4). */
+  function wachHalten() {
+    var laeuft = T.zustand(plan, lauf, jetzt()).laeuft;
+    if (laeuft && !wakeLock && navigator.wakeLock) {
+      navigator.wakeLock.request("screen").then(function (w) { wakeLock = w; w.addEventListener("release", function () { wakeLock = null; }); }).catch(function () {});
+    } else if (!laeuft && wakeLock) { wakeLock.release(); wakeLock = null; }
+  }
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") { wachHalten(); tick(); } });
+
+  /* Einstellungen */
+  var VORLAGEN = [[30, 15], [40, 20], [45, 15], [60, 30], [20, 10]];
+  $("vorlagen").innerHTML = VORLAGEN.map(function (v) { return '<button type="button" class="knopf leise" data-b="' + v[0] + '" data-w="' + v[1] + '">' + v[0] + " / " + v[1] + "</button>"; }).join("");
+  $("vorlagen").addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    $("e-belastung").value = b.dataset.b; $("e-wechsel").value = b.dataset.w;
+  });
+  $("timer-einstellen").addEventListener("click", function () {
+    $("e-belastung").value = plan.belastung; $("e-wechsel").value = plan.wechsel; $("e-runden").value = plan.runden;
+    $("e-vorlauf").value = plan.vorlauf; $("e-ton").checked = plan.ton;
+    $("einstellungen").showModal();
+  });
+  $("einstellungen").addEventListener("close", function () {
+    if ($("einstellungen").returnValue !== "ok") return;
+    var n = function (id, min, max, std) { var v = parseInt($(id).value, 10); return isNaN(v) ? std : Math.min(max, Math.max(min, v)); };
+    plan = { belastung: n("e-belastung", 5, 600, 40), wechsel: n("e-wechsel", 0, 300, 20), runden: n("e-runden", 0, 50, 8),
+      vorlauf: n("e-vorlauf", 0, 30, 5), ton: $("e-ton").checked };
+    lauf = T.neuerLauf(); // geänderte Zeiten gelten ab neuem Start
+    speichere(); wachHalten(); tick();
+  });
+
+  /* ---------- Start ---------- */
+  zeigeKarte(idAusHash() || (karten[0] && karten[0].id));
+  tick();
+  setInterval(tick, 200);
+
+  if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !window.KARTEI_EINZELDATEI) {
+    navigator.serviceWorker.register("sw.js").catch(function () {});
+  }
+})();
+</script>
+</body>
+</html>

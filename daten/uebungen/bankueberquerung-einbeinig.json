@@ -1,0 +1,62 @@
+{
+  "id": "bankueberquerung-einbeinig",
+  "formatVersion": 1,
+  "titel": "Einbeinige Bankläufe",
+  "kurzbeschreibung": "Auf der umgedrehten Langbank balancieren, am Ende auf einem Bein stehen bleiben.",
+  "sportart": "fitness",
+  "kategorien": ["koordination", "gleichgewicht"],
+  "koerperbereiche": ["beine", "rumpf"],
+  "niveaus": ["anfaenger", "fortgeschrittene", "geuebte"],
+  "tags": ["balance"],
+  "material": [
+    { "material": "langbank", "anzahl": 1, "hinweis": "umgedreht, schmale Seite nach oben" },
+    { "material": "turnmatte", "anzahl": 2, "hinweis": "Absicherung an den Seiten" }
+  ],
+  "aufbau": {
+    "flaeche": { "breite": 5, "tiefe": 3 },
+    "schritte": [
+      {
+        "text": "Langbank in die Mitte stellen und umdrehen, sodass der schmale Balken oben liegt.",
+        "objekte": [ { "typ": "material", "material": "langbank", "x": 2.5, "y": 1.5, "drehung": 0, "text": "umgedreht" } ]
+      },
+      {
+        "text": "Je eine Turnmatte längs vor und hinter die Bank legen.",
+        "objekte": [
+          { "typ": "material", "material": "turnmatte", "x": 2.5, "y": 0.75, "drehung": 0 },
+          { "typ": "material", "material": "turnmatte", "x": 2.5, "y": 2.25, "drehung": 0 }
+        ]
+      },
+      {
+        "text": "Laufrichtung: Start links, Ziel rechts, zurück neben der Bank.",
+        "objekte": [
+          { "typ": "pfeil", "x": 0.9, "y": 1.5, "nach": { "x": 4.1, "y": 1.5 } },
+          { "typ": "pfeil", "x": 4.3, "y": 2.8, "nach": { "x": 0.7, "y": 2.8 } }
+        ]
+      }
+    ]
+  },
+  "durchfuehrung": {
+    "ausgangsposition": "Am linken Ende der Bank aufsteigen, Arme seitlich ausgestreckt.",
+    "ablauf": [
+      "Langsam über den Balken bis zum Ende gehen.",
+      "Am Ende 5 Sekunden auf einem Bein stehen.",
+      "Absteigen und neben der Bank zurück zum Start gehen."
+    ],
+    "hinweise": ["Blick nach vorne auf das Ende der Bank, nicht auf die Füße.", "Rumpf anspannen."],
+    "typischeFehler": ["Zu schnelles Gehen.", "Blick nach unten."],
+    "sicherheit": ["Nur eine Person gleichzeitig auf der Bank.", "Bei Gleichgewichtsverlust seitlich auf die Matte abspringen."],
+    "belastung": { "modus": "zeit", "empfehlung": "So viele saubere Durchgänge wie möglich.", "seitenwechsel": true },
+    "varianten": [
+      { "niveau": "anfaenger", "titel": "Bank normal herum", "beschreibung": "Auf der breiten Sitzfläche gehen." },
+      { "niveau": "profis", "titel": "Mit geschlossenen Augen", "beschreibung": "Einbeinstand am Ende mit geschlossenen Augen." }
+    ],
+    "animation": { "datei": null, "clip": null },
+    "kameraAuswertung": { "moeglich": true, "kriterien": ["Dauer des Einbeinstands", "Schwankung des Oberkörpers"] }
+  },
+  "hintergrund": {
+    "text": "Gleichgewicht entsteht aus dem Zusammenspiel von Augen, Innenohr und den Sinnesrezeptoren in Muskeln und Gelenken. Wer auf einer schmalen Fläche balanciert, trainiert genau dieses Zusammenspiel und beugt so Verletzungen wie dem Umknicken vor.",
+    "muskeln": ["Fußmuskulatur", "Wadenmuskulatur", "Rumpfmuskulatur"],
+    "quellen": []
+  },
+  "meta": { "autor": "Beispiel (Claude)", "erstellt": "2026-12-15", "status": "entwurf" }
+}
